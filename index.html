@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>The Credix — Revenue Governance & Automation</title>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --ink:    #06090F;
+      --ink2:   #090D16;
+      --ink3:   #0C1220;
+      --ink4:   #101929;
+      --gold:   #C8922A;
+      --gold2:  #E0A832;
+      --gold3:  #F2C050;
+      --goldglow: rgba(200,146,42,0.28);
+      --cream:  #F4F1EA;
+      --cream2: #EDEAE1;
+      --white:  #F9F8F6;
+      --muted:  #6B7A90;
+      --light:  #98A4B4;
+      --bd:     rgba(255,255,255,0.07);
+      --bdgold: rgba(200,146,42,0.18);
+      --green:  #00E47A;
+      --greenglow: rgba(0,228,122,0.18);
+      --amber:  #F59E0B;
+      --red:    #FF3535;
+      --redglow: rgba(255,53,53,0.18);
+      --blue:   #4B6CF7;
+      --serif:  'Cormorant Garamond', Georgia, serif;
+      --mono:   'DM Mono', 'Courier New', monospace;
+      --sans:   'Plus Jakarta Sans', system-ui, sans-serif;
+      --r:      8px;
+      --rlg:    14px;
+      --rpill:  100px;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; scroll-behavior: smooth; }
+    body {
+      background: var(--ink);
+      color: var(--white);
+      font-family: var(--sans);
+      line-height: 1.6;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      cursor: none;
+    }
+    a { color: inherit; text-decoration: none; }
+    img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    button, input { font-family: inherit; }
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-track { background: var(--ink); }
+    ::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 3px; }
+
+    /* ── CURSOR ── */
+    #cursor {
+      position: fixed; width: 1px; height: 1px;
+      pointer-events: none; z-index: 99999;
+      transform: translate(-50%, -50%);
+    }
+    #cursor::before, #cursor::after {
+      content: ''; position: absolute; background: var(--gold);
+      transform: translate(-50%, -50%);
+    }
+    #cursor::before { width: 16px; height: 1px; top: 0; left: 0; }
+    #cursor::after  { width: 1px; height: 16px; top: 0; left: 0; }
+    #cursor-ring {
+      position: fixed; width: 36px; height: 36px;
+      border: 1px solid rgba(200,146,42,0.45);
+      border-radius: 50%;
+      pointer-events: none; z-index: 99998;
+      transform: translate(-50%, -50%);
+      transition: width .2s ease, height .2s ease, border-color .2s ease;
+    }
+    #cursor-ring.big { width: 54px; height: 54px; border-color: rgba(200,146,42,0.7); }
+
+    /* ── GRAIN ── */
+    #grain {
+      position: fixed; inset: -200px; z-index: 9997;
+      pointer-events: none; opacity: 0.032;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-size: 180px;
+      animation: grainShift .35s steps(2) infinite;
+    }
+    @keyframes grainShift {
+      0%  { transform: translate(0,0); }
+      25% { transform: translate(-3px,2px); }
+      50% { transform: translate(2px,-3px); }
+      75% { transform: translate(3px,1px); }
+    }
+
+    /* ── MOUSE GLOW ── */
+    #mglow {
+      position: fixed; width: 700px; height: 700px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(200,146,42,0.055) 0%, transparent 68%);
+      pointer-events: none; z-index: 0;
+      transform: translate(-50%, -50%);
+      transition: left .7s ease, top .7s ease;
+    }
+
+    /* ── INTRO ── */
+    #intro {
+      position: fixed; inset: 0; z-index: 9999;
+      background: var(--ink);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 32px;
+      transition: opacity .9s ease, visibility .9s ease;
+    }
+    #intro.gone { opacity: 0; visibility: hidden; pointer-events: none; }
+    .intro-mark {
+      font-family: var(--serif);
+      font-size: 1.7rem; font-weight: 400;
+      letter-spacing: 0.32em; text-transform: uppercase; color: var(--white);
+    }
+    .intro-mark em { font-style: normal; color: var(--gold); }
+    .intro-track {
+      width: 200px; height: 1px;
+      background: rgba(255,255,255,0.07); position: relative; overflow: hidden;
+    }
+    .intro-track::after {
+      content: ''; position: absolute; inset: 0;
+      background: var(--gold);
+      transform: translateX(-100%);
+      animation: scanBar 1.7s cubic-bezier(.76,0,.24,1) forwards;
+    }
+    @keyframes scanBar { to { transform: translateX(0); } }
+    .intro-lbl {
+      font-family: var(--mono);
+      font-size: 0.58rem; letter-spacing: 0.22em;
+      color: var(--muted); text-transform: uppercase;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 900;
+      height: 62px;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 56px;
+      border-bottom: 1px solid transparent;
+      transition: background .4s, border-color .4s;
+    }
+    nav.scrolled {
+      background: rgba(6,9,15,0.92);
+      backdrop-filter: blur(22px);
+      border-color: var(--bd);
+    }
+    .nav-logo { font-family: var(--serif); font-size: 1.1rem; font-weight: 500; letter-spacing: 0.06em; }
+    .nav-logo em { font-style: normal; color: var(--gold); }
+    .nav-links { display: flex; align-items: center; gap: 40px; list-style: none; }
+    .nav-links a { font-size: 0.78rem; font-weight: 500; color: rgba(255,255,255,0.38); letter-spacing: 0.04em; transition: color .2s; }
+    .nav-links a:hover { color: var(--white); }
+    .nav-cta {
+      padding: 8px 20px;
+      border: 1px solid rgba(200,146,42,0.55);
+      border-radius: 2px;
+      font-size: 0.74rem; font-weight: 600; color: var(--gold);
+      letter-spacing: 0.06em;
+      transition: background .2s, color .2s, border-color .2s;
+    }
+    .nav-cta:hover { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+
+    /* ── STICKY ── */
+    .sticky {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 800;
+      background: var(--ink2); border-top: 1px solid var(--bd);
+      padding: 12px 56px;
+      display: flex; align-items: center; justify-content: space-between; gap: 24px;
+      transform: translateY(100%);
+      transition: transform .4s cubic-bezier(.16,1,.3,1);
+    }
+    .sticky.on { transform: translateY(0); }
+    .sticky-text { font-size: 0.82rem; color: rgba(255,255,255,0.48); }
+    .sticky-text strong { color: var(--white); }
+    .sticky-btn {
+      padding: 8px 20px; background: var(--gold); color: var(--ink);
+      font-size: 0.76rem; font-weight: 700;
+      border: none; border-radius: 2px; cursor: pointer;
+      transition: background .2s;
+    }
+    .sticky-btn:hover { background: var(--gold2); }
+
+    /* ── HERO ── */
+    .hero {
+      position: relative; min-height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      overflow: hidden; background: var(--ink);
+    }
+
+    /* radar rings */
+    .rings { position: absolute; top: 50%; left: 50%; pointer-events: none; z-index: 0; }
+    .ring { position: absolute; border-radius: 50%; border: 1px solid; transform: translate(-50%, -50%); }
+    .r1 { width:280px;  height:280px;  border-color:rgba(200,146,42,0.14); animation: rp 5s ease-out 0s   infinite; }
+    .r2 { width:500px;  height:500px;  border-color:rgba(200,146,42,0.09); animation: rp 5s ease-out 1s   infinite; }
+    .r3 { width:740px;  height:740px;  border-color:rgba(200,146,42,0.06); animation: rp 5s ease-out 2s   infinite; }
+    .r4 { width:1000px; height:1000px; border-color:rgba(200,146,42,0.035);animation: rp 5s ease-out 3s   infinite; }
+    .r5 { width:1300px; height:1300px; border-color:rgba(200,146,42,0.018);animation: rp 5s ease-out 4s   infinite; }
+    @keyframes rp {
+      0%   { opacity:0; transform:translate(-50%,-50%) scale(.84); }
+      18%  { opacity:1; }
+      100% { opacity:0; transform:translate(-50%,-50%) scale(1); }
+    }
+
+    /* orbs */
+    .orb { position: absolute; border-radius: 50%; filter: blur(90px); pointer-events: none; }
+    .o1 { width:600px; height:600px; background: radial-gradient(circle, rgba(200,146,42,0.1) 0%, transparent 70%); top:-10%; left:-5%; animation: ob1 14s ease-in-out infinite; }
+    .o2 { width:400px; height:400px; background: radial-gradient(circle, rgba(75,108,247,0.08) 0%, transparent 70%); bottom:0; right:5%; animation: ob2 18s ease-in-out infinite; }
+    @keyframes ob1 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(50px,-40px)} }
+    @keyframes ob2 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(-40px,50px)} }
+
+    .hero-inner {
+      position: relative; z-index: 2;
+      text-align: center; padding: 110px 24px 80px;
+      max-width: 960px; width: 100%;
+    }
+    .hero-eyebrow {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.22em; text-transform: uppercase;
+      color: var(--gold); margin-bottom: 34px;
+      opacity: 0; animation: fup .8s ease 2.1s forwards;
+    }
+    .edot { width: 5px; height: 5px; border-radius: 50%; background: var(--gold); flex-shrink: 0; animation: pulse 2.2s ease-in-out infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.2} }
+    @keyframes fup { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:none} }
+
+    .hero h1 {
+      font-family: var(--serif);
+      font-size: clamp(2rem, 4.2vw, 4rem);
+      font-weight: 300; line-height: 1.06;
+      letter-spacing: -0.02em; color: var(--white); margin-bottom: 26px;
+      opacity: 0; animation: fup .9s ease 2.3s forwards;
+    }
+    .hero h1 em { font-style: italic; color: var(--gold); }
+
+    .hero-sub {
+      font-size: 1rem; color: rgba(255,255,255,0.42);
+      max-width: 520px; margin: 0 auto 44px; line-height: 1.82;
+      opacity: 0; animation: fup .9s ease 2.5s forwards;
+    }
+    .hero-actions {
+      display: flex; align-items: center; justify-content: center;
+      gap: 14px; flex-wrap: wrap; margin-bottom: 80px;
+      opacity: 0; animation: fup .9s ease 2.7s forwards;
+    }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 9px;
+      padding: 13px 30px; background: var(--gold); color: var(--ink);
+      font-size: 0.82rem; font-weight: 700; letter-spacing: 0.04em;
+      border: none; border-radius: 2px; cursor: pointer;
+      box-shadow: 0 0 28px var(--goldglow);
+      transition: background .2s, box-shadow .2s, transform .15s;
+    }
+    .btn-primary:hover { background: var(--gold2); box-shadow: 0 0 48px rgba(200,146,42,0.44); transform: translateY(-2px); }
+    .btn-primary svg { width: 13px; height: 13px; transition: transform .2s; }
+    .btn-primary:hover svg { transform: translateX(3px); }
+    .btn-ghost {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 13px 26px; background: transparent;
+      color: rgba(255,255,255,0.52); font-size: 0.82rem; font-weight: 500;
+      border: 1px solid rgba(255,255,255,0.11); border-radius: 2px;
+      cursor: pointer; transition: border-color .2s, color .2s;
+    }
+    .btn-ghost:hover { border-color: rgba(255,255,255,0.28); color: var(--white); }
+    .btn-ghost svg { width: 14px; height: 14px; }
+
+    .hero-stats {
+      display: flex; align-items: stretch; justify-content: center;
+      border-top: 1px solid var(--bd); padding-top: 44px;
+      opacity: 0; animation: fup .9s ease 2.9s forwards;
+    }
+    .hstat { padding: 0 52px; text-align: center; border-right: 1px solid var(--bd); }
+    .hstat:last-child { border-right: none; }
+    .hstat-num { font-family: var(--serif); font-size: 2.8rem; font-weight: 500; color: var(--white); line-height: 1; margin-bottom: 6px; }
+    .hstat-num span { color: var(--gold); }
+    .hstat-lbl { font-family: var(--mono); font-size: 0.58rem; letter-spacing: 0.16em; color: var(--muted); text-transform: uppercase; }
+
+    /* floating card */
+    .hero-float {
+      position: absolute; right: 4%; top: 50%; transform: translateY(-50%);
+      width: 272px; z-index: 3;
+      opacity: 0; animation: fup 1s ease 3.1s forwards;
+    }
+    @media(max-width:1100px){ .hero-float { display: none; } }
+
+    .hfc {
+      background: rgba(12,18,32,0.88); backdrop-filter: blur(24px);
+      border: 1px solid var(--bd); border-radius: var(--rlg); overflow: hidden;
+      box-shadow: 0 32px 80px rgba(0,0,0,0.55), 0 0 0 1px rgba(200,146,42,0.07);
+    }
+    .hfc-top {
+      padding: 11px 15px; background: rgba(255,255,255,0.03); border-bottom: 1px solid var(--bd);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .hfc-title { font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.1em; color: var(--muted); text-transform: uppercase; }
+    .hfc-badge { font-family: var(--mono); font-size: 0.56rem; font-weight: 500; padding: 2px 7px; border-radius: 2px; background: var(--redglow); color: var(--red); border: 1px solid rgba(255,53,53,0.22); }
+    .hfc-body { padding: 15px; }
+    .hfc-score { display: flex; align-items: flex-end; gap: 9px; margin-bottom: 12px; }
+    .hfc-num { font-family: var(--serif); font-size: 3rem; font-weight: 400; line-height: 1; color: var(--white); }
+    .hfc-meta { padding-bottom: 3px; }
+    .hfc-of { font-family: var(--mono); font-size: 0.56rem; color: var(--muted); letter-spacing: 0.09em; margin-bottom: 4px; }
+    .hfc-status { font-family: var(--mono); font-size: 0.56rem; padding: 2px 7px; border-radius: 2px; background: rgba(245,158,11,0.1); color: var(--amber); border: 1px solid rgba(245,158,11,0.22); }
+    .hfc-bar { height: 2px; background: rgba(255,255,255,0.06); border-radius: 2px; margin-bottom: 12px; overflow: hidden; }
+    .hfc-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--blue), var(--gold)); transition: width 1.5s cubic-bezier(.16,1,.3,1); }
+    .hfc-rows { display: flex; flex-direction: column; gap: 3px; }
+    .hfc-row { display: flex; align-items: center; justify-content: space-between; padding: 5px 9px; border-radius: 4px; font-size: 0.65rem; }
+    .hfc-lbl { color: var(--muted); }
+    .hfc-val { font-family: var(--mono); font-size: 0.56rem; font-weight: 500; display: flex; align-items: center; gap: 3px; }
+    .hfc-val svg { width: 9px; height: 9px; }
+    .row-pass { background: rgba(0,228,122,0.06); } .row-pass .hfc-val { color: var(--green); }
+    .row-warn { background: rgba(245,158,11,0.07); } .row-warn .hfc-val { color: var(--amber); }
+    .row-fail { background: rgba(255,53,53,0.07); }  .row-fail .hfc-val { color: var(--red); }
+    .hfc-alert { margin-top: 9px; padding: 8px 10px; background: rgba(255,53,53,0.07); border: 1px solid rgba(255,53,53,0.14); border-radius: 4px; font-size: 0.63rem; color: var(--red); line-height: 1.5; }
+
+    /* ── DIVIDER ── */
+    .div-line { height: 1px; background: linear-gradient(90deg, transparent, var(--bd) 20%, var(--bd) 80%, transparent); position: relative; }
+    .div-line::after { content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 4px; height: 4px; border-radius: 50%; background: rgba(200,146,42,0.5); }
+
+    /* ── MONO LABEL ── */
+    .mono-lbl { font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold); display: flex; align-items: center; gap: 10px; margin-bottom: 32px; }
+    .mono-lbl::before { content: '—'; opacity: 0.45; }
+
+    /* ── PROBLEM ── */
+    .problem { padding: 120px 56px; background: var(--ink2); position: relative; overflow: hidden; }
+    .problem::after { content: 'EXPOSURE'; position: absolute; right: -60px; top: 50%; transform: translateY(-50%) rotate(90deg); font-family: var(--serif); font-size: 11rem; font-weight: 700; color: rgba(255,255,255,0.014); pointer-events: none; white-space: nowrap; }
+    .prob-inner { max-width: 1200px; margin: 0 auto; position: relative; z-index: 1; }
+    .prob-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; margin-bottom: 56px; }
+    .prob-header h2 { font-family: var(--serif); font-size: clamp(2.2rem, 4.5vw, 3.8rem); font-weight: 300; line-height: 1.12; letter-spacing: -0.02em; color: var(--white); max-width: 500px; }
+    .prob-header h2 em { font-style: italic; color: var(--gold); }
+    .prob-sub { font-size: 0.84rem; color: var(--muted); max-width: 260px; text-align: right; line-height: 1.75; }
+
+    .case-files { display: grid; grid-template-columns: repeat(4,1fr); border: 1px solid var(--bd); border-radius: var(--rlg); overflow: hidden; }
+    .cf { padding: 34px 26px; background: var(--ink3); border-right: 1px solid var(--bd); transition: background .22s; }
+    .cf:last-child { border-right: none; }
+    .cf:hover { background: var(--ink4); }
+    .cf-num { font-family: var(--mono); font-size: 0.54rem; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255,255,255,0.2); margin-bottom: 22px; }
+    .cf-icon { width: 34px; height: 34px; border-radius: 6px; background: rgba(200,146,42,0.07); border: 1px solid var(--bdgold); display: flex; align-items: center; justify-content: center; margin-bottom: 18px; }
+    .cf-icon svg { width: 15px; height: 15px; stroke: var(--gold); }
+    .cf h4 { font-family: var(--serif); font-size: 1.18rem; font-weight: 500; color: var(--white); line-height: 1.3; margin-bottom: 11px; }
+    .cf p { font-size: 0.79rem; color: var(--muted); line-height: 1.7; margin-bottom: 18px; }
+    .cf-tag { display: inline-flex; align-items: center; gap: 5px; font-family: var(--mono); font-size: 0.56rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--red); background: var(--redglow); border: 1px solid rgba(255,53,53,0.2); padding: 3px 8px; border-radius: 2px; }
+    .cf-tag svg { width: 9px; height: 9px; }
+
+    /* ── PHILOSOPHY ── */
+    .philosophy { padding: 140px 56px; background: var(--ink); border-top: 1px solid var(--bd); position: relative; overflow: hidden; }
+    .philosophy::before { content: '"'; position: absolute; top: -80px; left: 20px; font-family: var(--serif); font-size: 44rem; font-weight: 700; line-height: 1; color: rgba(200,146,42,0.022); pointer-events: none; }
+    .phil-inner { max-width: 860px; margin: 0 auto; position: relative; z-index: 1; text-align: center; }
+    .phil-over { font-family: var(--mono); font-size: 0.58rem; letter-spacing: 0.26em; text-transform: uppercase; color: var(--muted); margin-bottom: 44px; }
+    .phil-q { font-family: var(--serif); font-size: clamp(1.75rem, 3.4vw, 2.9rem); font-weight: 300; line-height: 1.56; color: var(--white); letter-spacing: -0.01em; }
+    .phil-q em { font-style: italic; color: var(--gold); }
+    .phil-bar { width: 52px; height: 1px; background: rgba(200,146,42,0.38); margin: 40px auto; }
+    .phil-attr { font-family: var(--mono); font-size: 0.58rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
+
+    /* ── SYSTEM ── */
+    .system { background: var(--cream); }
+    .sys-head { padding: 96px 56px 0; max-width: 680px; margin-bottom: 60px; }
+    .sys-lbl { font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); display: flex; align-items: center; gap: 10px; margin-bottom: 22px; }
+    .sys-lbl::before { content: '—'; opacity: 0.45; }
+    .sys-head h2 { font-family: var(--serif); font-size: clamp(2.2rem, 3.8vw, 3.4rem); font-weight: 300; line-height: 1.1; letter-spacing: -0.022em; color: #0B1220; margin-bottom: 14px; }
+    .sys-head p { font-size: 0.91rem; color: #6B7280; line-height: 1.8; max-width: 460px; }
+    .sys-layer { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid #E0DDD4; }
+    .sys-layer:last-child { border-bottom: 1px solid #E0DDD4; }
+    .sys-photo { position: relative; min-height: 460px; overflow: hidden; }
+    .sys-photo img { position: absolute; inset: 0; }
+    .sys-ov { position: absolute; inset: 0; }
+    .ov-l { background: linear-gradient(to right, rgba(244,241,234,0), rgba(244,241,234,0.42)); }
+    .ov-r { background: linear-gradient(to left,  rgba(244,241,234,0), rgba(244,241,234,0.42)); }
+    .sys-chip { position: absolute; top: 18px; left: 18px; font-family: var(--mono); font-size: 0.57rem; letter-spacing: 0.13em; text-transform: uppercase; color: rgba(255,255,255,0.68); background: rgba(0,0,0,0.5); backdrop-filter: blur(8px); padding: 4px 11px; border-radius: 2px; border: 1px solid rgba(255,255,255,0.1); }
+    .sys-txt { padding: 64px 52px; display: flex; flex-direction: column; justify-content: center; background: var(--cream); }
+    .sys-mode { font-family: var(--mono); font-size: 0.58rem; letter-spacing: 0.13em; text-transform: uppercase; color: var(--gold); margin-bottom: 13px; }
+    .sys-txt h3 { font-family: var(--serif); font-size: clamp(1.5rem, 2.3vw, 2.1rem); font-weight: 500; letter-spacing: -0.02em; color: #0B1220; margin-bottom: 13px; line-height: 1.2; }
+    .sys-txt p { font-size: 0.87rem; color: #6B7280; line-height: 1.8; margin-bottom: 26px; }
+    .sys-tags { display: flex; flex-wrap: wrap; gap: 7px; }
+    .sys-tag { font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.05em; padding: 4px 11px; background: rgba(0,0,0,0.04); border: 1px solid #E0DDD4; border-radius: 2px; color: #6B7280; }
+
+    /* ── VS ── */
+    .vs { padding: 120px 56px; background: var(--ink); position: relative; overflow: hidden; }
+    .vs::before { content: 'VS'; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); font-family: var(--serif); font-size: 32rem; font-weight: 700; line-height: 1; color: rgba(255,255,255,0.011); pointer-events: none; }
+    .vs-inner { max-width: 960px; margin: 0 auto; position: relative; z-index: 1; }
+    .vs-head { margin-bottom: 56px; }
+    .vs-head h2 { font-family: var(--serif); font-size: clamp(2.2rem, 4.2vw, 3.8rem); font-weight: 300; color: var(--white); letter-spacing: -0.02em; line-height: 1.1; margin-bottom: 14px; }
+    .vs-head h2 em { font-style: italic; color: var(--gold); }
+    .vs-head p { font-size: 0.88rem; color: var(--muted); line-height: 1.76; max-width: 400px; }
+    .vs-wrap { border: 1px solid var(--bd); border-radius: var(--rlg); overflow: hidden; }
+    .vs-table { width: 100%; border-collapse: collapse; }
+    .vs-table th { padding: 13px 22px; font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--bd); text-align: left; }
+    .vs-table th:not(:first-child) { text-align: center; }
+    .th-std { background: rgba(255,255,255,0.02)!important; }
+    .th-tc  { background: rgba(200,146,42,0.09)!important; color: rgba(255,255,255,0.82)!important; }
+    .vs-table td { padding: 13px 22px; font-size: 0.82rem; border-bottom: 1px solid rgba(255,255,255,0.04); }
+    .vs-table tr:last-child td { border-bottom: none; }
+    .vs-table td:first-child { color: rgba(255,255,255,0.65); font-weight: 500; }
+    .vs-table td:not(:first-child) { text-align: center; }
+    .td-std { background: rgba(255,255,255,0.01); }
+    .td-tc  { background: rgba(200,146,42,0.04); border-left: 1px solid rgba(200,146,42,0.08)!important; }
+    .v-yes svg { width: 14px; height: 14px; stroke: var(--green); display: inline-block; vertical-align: middle; }
+    .v-no  svg { width: 14px; height: 14px; stroke: rgba(255,255,255,0.16); display: inline-block; vertical-align: middle; }
+
+    /* ── RRS ── */
+    .rrs { padding: 120px 56px; background: var(--ink2); }
+    .rrs-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: start; max-width: 1200px; margin: 0 auto; }
+
+    .gauge-card { background: var(--ink3); border: 1px solid var(--bd); border-radius: var(--rlg); padding: 30px; box-shadow: 0 32px 80px rgba(0,0,0,0.4); position: relative; overflow: hidden; }
+    .gauge-card::before { content: ''; position: absolute; top: 0; left: 18px; right: 18px; height: 2px; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+    .gc-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 8px; }
+    .gc-title { font-family: var(--mono); font-size: 0.63rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+    .gc-sub   { font-size: 0.68rem; color: var(--muted); margin-top: 3px; }
+    .gc-badge { font-family: var(--mono); font-size: 0.56rem; padding: 2px 8px; border-radius: 2px; background: var(--greenglow); color: var(--green); border: 1px solid rgba(0,228,122,0.24); flex-shrink: 0; }
+
+    .gauge-svg-wrap { position: relative; width: 210px; margin: 20px auto 22px; }
+    .gauge-svg { width: 100%; overflow: visible; }
+    .gauge-center { position: absolute; top: 60%; left: 50%; transform: translate(-50%, -50%); text-align: center; }
+    .gc-score { font-family: var(--serif); font-size: 3.4rem; font-weight: 400; color: var(--white); line-height: 1; }
+    .gc-of { font-family: var(--mono); font-size: 0.56rem; letter-spacing: 0.1em; color: var(--muted); text-transform: uppercase; margin-top: 3px; }
+    .gc-status-pill { display: inline-block; margin-top: 6px; font-family: var(--mono); font-size: 0.56rem; padding: 2px 8px; border-radius: 2px; background: var(--greenglow); color: var(--green); border: 1px solid rgba(0,228,122,0.24); }
+
+    .gc-checks { display: flex; flex-direction: column; gap: 4px; }
+    .gcc { display: flex; align-items: center; justify-content: space-between; padding: 8px 11px; border-radius: 5px; border: 1px solid transparent; font-size: 0.72rem; }
+    .gcc-lbl { color: var(--muted); }
+    .gcc-val { font-family: var(--mono); font-size: 0.58rem; font-weight: 500; display: flex; align-items: center; gap: 3px; }
+    .gcc-val svg { width: 9px; height: 9px; }
+    .gc-pass { background: rgba(0,228,122,0.055); border-color: rgba(0,228,122,0.1); }  .gc-pass .gcc-val { color: var(--green); }
+    .gc-warn { background: rgba(245,158,11,0.065); border-color: rgba(245,158,11,0.14); } .gc-warn .gcc-val { color: var(--amber); }
+    .gc-ok { margin-top: 11px; padding: 9px 11px; background: rgba(0,228,122,0.055); border: 1px solid rgba(0,228,122,0.14); border-radius: 5px; font-size: 0.7rem; color: var(--green); line-height: 1.5; }
+
+    .rrs-content h2 { font-family: var(--serif); font-size: clamp(1.9rem, 3.2vw, 2.7rem); font-weight: 300; line-height: 1.15; letter-spacing: -0.02em; color: var(--white); margin-bottom: 14px; }
+    .rrs-content p { font-size: 0.88rem; color: var(--muted); line-height: 1.82; margin-bottom: 36px; }
+    .rrs-pts { display: flex; flex-direction: column; }
+    .rpt { display: grid; grid-template-columns: 22px 1fr; gap: 14px; padding: 18px 0; border-top: 1px solid var(--bd); }
+    .rpt:last-child { border-bottom: 1px solid var(--bd); }
+    .rpt-n { width: 20px; height: 20px; border-radius: 50%; background: rgba(200,146,42,0.09); border: 1px solid var(--bdgold); display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 0.52rem; color: var(--gold); flex-shrink: 0; margin-top: 2px; }
+    .rpt h4 { font-size: 0.86rem; font-weight: 600; color: var(--white); margin-bottom: 4px; }
+    .rpt p { font-size: 0.78rem; color: var(--muted); line-height: 1.62; margin-bottom: 0; }
+
+    /* ── WHO ── */
+    .who { padding: 120px 56px; background: var(--cream); }
+    .who-head { margin-bottom: 52px; max-width: 580px; }
+    .who-hl { font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); display: flex; align-items: center; gap: 10px; margin-bottom: 22px; }
+    .who-hl::before { content: '—'; opacity: 0.45; }
+    .who-head h2 { font-family: var(--serif); font-size: clamp(2rem, 3.8vw, 3.4rem); font-weight: 300; line-height: 1.1; letter-spacing: -0.022em; color: #0B1220; margin-bottom: 13px; }
+    .who-head p { font-size: 0.9rem; color: #6B7280; line-height: 1.76; max-width: 400px; }
+    .who-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+    .who-card { border-radius: var(--rlg); padding: 38px 34px; position: relative; overflow: hidden; transition: transform .22s, box-shadow .22s; }
+    .who-card:hover { transform: translateY(-4px); }
+    .who-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; }
+    .wc-cfo { background: var(--ink); box-shadow: 0 20px 60px rgba(0,0,0,0.22); }
+    .wc-cfo:hover { box-shadow: 0 32px 80px rgba(0,0,0,0.32); }
+    .wc-cfo::before { background: linear-gradient(90deg, var(--blue), #7B8FF8); }
+    .wc-founder { background: #fff; border: 1.5px solid #E0DDD4; box-shadow: 0 4px 24px rgba(0,0,0,0.06); }
+    .wc-founder:hover { box-shadow: 0 20px 60px rgba(0,0,0,0.1); }
+    .wc-founder::before { background: linear-gradient(90deg, var(--gold), var(--gold3)); }
+    .who-pill { font-family: var(--mono); font-size: 0.58rem; letter-spacing: 0.1em; text-transform: uppercase; padding: 3px 11px; border-radius: 2px; margin-bottom: 18px; display: inline-block; }
+    .wc-cfo .who-pill     { background: rgba(75,108,247,0.14); color: #7B8FF8; border: 1px solid rgba(75,108,247,0.2); }
+    .wc-founder .who-pill { background: rgba(200,146,42,0.1); color: var(--gold); border: 1px solid var(--bdgold); }
+    .who-card h3 { font-family: var(--serif); font-size: 1.65rem; font-weight: 400; line-height: 1.2; letter-spacing: -0.02em; margin-bottom: 15px; }
+    .wc-cfo h3     { color: var(--white); }
+    .wc-founder h3 { color: #0B1220; }
+    .who-voice { font-size: 0.81rem; line-height: 1.74; font-style: italic; margin-bottom: 26px; padding: 12px 15px; border-radius: 6px; }
+    .wc-cfo .who-voice     { color: rgba(255,255,255,0.4); background: rgba(255,255,255,0.03); border-left: 2px solid #7B8FF8; }
+    .wc-founder .who-voice { color: #6B7280; background: var(--cream); border-left: 2px solid var(--gold); }
+    .who-list { list-style: none; display: flex; flex-direction: column; gap: 9px; }
+    .who-list li { display: flex; align-items: flex-start; gap: 9px; font-size: 0.81rem; line-height: 1.52; }
+    .wc-cfo .who-list li     { color: rgba(255,255,255,0.52); }
+    .wc-founder .who-list li { color: #6B7280; }
+    .wck { width: 17px; height: 17px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+    .wck svg { width: 9px; height: 9px; }
+    .wc-cfo .wck     { background: rgba(75,108,247,0.14); } .wc-cfo .wck svg     { stroke: #7B8FF8; }
+    .wc-founder .wck { background: rgba(200,146,42,0.1); }  .wc-founder .wck svg { stroke: var(--gold); }
+
+    /* ── WAITLIST ── */
+    .waitlist { padding: 120px 56px; background: var(--ink); position: relative; overflow: hidden; }
+    .waitlist::before { content: ''; position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(255,255,255,0.028) 1px,transparent 1px), linear-gradient(90deg,rgba(255,255,255,0.028) 1px,transparent 1px); background-size: 80px 80px; }
+    .wl-inner { max-width: 548px; margin: 0 auto; text-align: center; position: relative; z-index: 1; }
+    .wl-eyebrow { display: inline-flex; align-items: center; gap: 7px; font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); margin-bottom: 26px; }
+    .wl-eyebrow svg { width: 11px; height: 11px; stroke: var(--gold); }
+    .waitlist h2 { font-family: var(--serif); font-size: clamp(2.3rem, 4.8vw, 3.9rem); font-weight: 300; color: var(--white); letter-spacing: -0.022em; margin-bottom: 16px; line-height: 1.08; }
+    .waitlist h2 em { font-style: italic; color: var(--gold); }
+    .wl-sub { font-size: 0.9rem; color: var(--muted); line-height: 1.8; margin-bottom: 46px; }
+    .wl-card { background: rgba(12,18,32,0.96); border: 1px solid var(--bd); border-radius: var(--rlg); padding: 34px; text-align: left; box-shadow: 0 32px 80px rgba(0,0,0,0.52); }
+    .wl-promise { display: flex; align-items: flex-start; gap: 11px; padding: 11px 13px; background: rgba(200,146,42,0.055); border: 1px solid var(--bdgold); border-radius: 6px; margin-bottom: 22px; }
+    .wl-promise-icon { width: 26px; height: 26px; border-radius: 5px; background: rgba(200,146,42,0.14); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .wl-promise-icon svg { width: 13px; height: 13px; stroke: var(--gold); }
+    .wl-promise-text { font-size: 0.74rem; color: rgba(200,146,42,0.78); line-height: 1.56; }
+    .wl-promise-text strong { display: block; color: var(--gold); margin-bottom: 2px; }
+    .wl-row { display: flex; gap: 13px; margin-bottom: 13px; }
+    .wl-group { flex: 1; display: flex; flex-direction: column; gap: 5px; }
+    .wl-label { font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
+    .wl-input { padding: 11px 13px; background: rgba(255,255,255,0.04); border: 1px solid var(--bd); border-radius: 5px; font-size: 0.86rem; color: var(--white); outline: none; transition: border-color .2s; }
+    .wl-input::placeholder { color: rgba(255,255,255,0.18); }
+    .wl-input:focus { border-color: rgba(200,146,42,0.48); box-shadow: 0 0 0 3px rgba(200,146,42,0.07); }
+    .wl-submit { width: 100%; padding: 13px; background: var(--gold); color: var(--ink); font-size: 0.84rem; font-weight: 700; letter-spacing: 0.04em; border: none; border-radius: 5px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 0 28px var(--goldglow); transition: background .2s, box-shadow .2s, transform .15s; }
+    .wl-submit:hover { background: var(--gold2); box-shadow: 0 0 46px rgba(200,146,42,0.44); transform: translateY(-1px); }
+    .wl-submit svg { width: 14px; height: 14px; }
+    .wl-note { text-align: center; font-family: var(--mono); font-size: 0.57rem; letter-spacing: 0.08em; color: rgba(255,255,255,0.2); margin-top: 11px; }
+    .wl-success { display: none; text-align: center; padding: 30px 0; }
+    .wl-success.show { display: block; }
+    .wl-success-icon { width: 50px; height: 50px; border-radius: 50%; background: var(--greenglow); border: 1px solid rgba(0,228,122,0.22); display: flex; align-items: center; justify-content: center; margin: 0 auto 15px; }
+    .wl-success-icon svg { width: 22px; height: 22px; stroke: var(--green); }
+    .wl-success h3 { font-family: var(--serif); font-size: 1.75rem; font-weight: 400; letter-spacing: -0.02em; margin-bottom: 8px; color: var(--white); }
+    .wl-success p { font-size: 0.83rem; color: var(--muted); line-height: 1.66; }
+
+    /* ── FOOTER ── */
+    footer { padding: 24px 56px; background: var(--ink); border-top: 1px solid var(--bd); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .f-logo { font-family: var(--serif); font-size: 1rem; font-weight: 400; letter-spacing: 0.05em; }
+    .f-logo em { font-style: normal; color: var(--gold); }
+    .f-mid, .f-right { font-family: var(--mono); font-size: 0.58rem; letter-spacing: 0.09em; color: rgba(255,255,255,0.2); }
+
+    /* ── FADE REVEAL ── */
+    .fade { opacity: 0; transform: translateY(18px); transition: opacity .65s ease, transform .65s ease; }
+    .fade.in { opacity: 1; transform: none; }
+    .d1 { transition-delay: .08s; } .d2 { transition-delay: .16s; } .d3 { transition-delay: .24s; }
+
+    /* ── RESPONSIVE ── */
+    @media(max-width:960px){
+      nav { padding: 0 24px; } .nav-links { display: none; }
+      .hero-inner { padding: 100px 24px 60px; }
+      .hero-stats { flex-wrap: wrap; }
+      .hstat { border-right: none; border-bottom: 1px solid var(--bd); padding: 14px 20px; }
+      .problem { padding: 80px 24px; } .case-files { grid-template-columns: 1fr 1fr; }
+      .philosophy { padding: 80px 24px; }
+      .sys-head { padding: 72px 24px 0; }
+      .sys-layer { grid-template-columns: 1fr; } .sys-photo { min-height: 270px; } .sys-txt { padding: 44px 24px; }
+      .vs { padding: 80px 24px; } .rrs { padding: 80px 24px; }
+      .rrs-layout { grid-template-columns: 1fr; gap: 48px; }
+      .who { padding: 80px 24px; } .who-grid { grid-template-columns: 1fr; }
+      .waitlist { padding: 80px 24px; }
+      footer { padding: 20px 24px; flex-direction: column; text-align: center; gap: 8px; }
+      .sticky { padding: 10px 20px; }
+    }
+    @media(max-width:600px){
+      .case-files { grid-template-columns: 1fr; } .hero h1 { font-size: 2.7rem; }
+      .prob-header { flex-direction: column; align-items: flex-start; } .prob-sub { text-align: left; max-width: none; }
+      .wl-row { flex-direction: column; }
+      body { cursor: auto; } #cursor, #cursor-ring { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="grain" aria-hidden="true"></div>
+<div id="mglow" aria-hidden="true"></div>
+<div id="cursor" aria-hidden="true"></div>
+<div id="cursor-ring" aria-hidden="true"></div>
+
+<!-- INTRO -->
+<div id="intro">
+  <div class="intro-mark">The<em>Credix</em></div>
+  <div class="intro-track"></div>
+  <div class="intro-lbl">Initialising revenue governance</div>
+</div>
+
+<!-- NAV -->
+<nav id="main-nav">
+  <div class="nav-logo">The<em>Credix</em></div>
+  <ul class="nav-links">
+    <li><a href="#system">System</a></li>
+    <li><a href="#rrs">RRS Score</a></li>
+    <li><a href="#who">Who it's for</a></li>
+  </ul>
+  <a href="#waitlist" class="nav-cta">Reserve access</a>
+</nav>
+
+<!-- STICKY -->
+<div class="sticky" id="sticky">
+  <p class="sticky-text"><strong>The Credix is in early access.</strong> Limited onboarding slots available.</p>
+  <a href="#waitlist" class="sticky-btn">Reserve my spot</a>
+</div>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="rings" aria-hidden="true">
+    <div class="ring r1"></div><div class="ring r2"></div>
+    <div class="ring r3"></div><div class="ring r4"></div><div class="ring r5"></div>
+  </div>
+  <div class="orb o1" aria-hidden="true"></div>
+  <div class="orb o2" aria-hidden="true"></div>
+
+  <div class="hero-inner">
+    <div class="hero-eyebrow"><span class="edot"></span>Revenue Governance System</div>
+    <h1>Your invoice went out.<br/>That doesn't mean<br/>you'll <em>get paid.</em></h1>
+    <p class="hero-sub">The Credix enforces contract strength, delivery proof, and payment discipline. Before the invoice, during collections, and after failure. Not reminders. Governance.</p>
+    <div class="hero-actions">
+      <a href="#waitlist" class="btn-primary">Reserve early access <i data-lucide="arrow-right"></i></a>
+      <a href="#system" class="btn-ghost"><i data-lucide="play-circle"></i> See how it works</a>
+    </div>
+    <div class="hero-stats fade d3">
+      <div class="hstat"><div class="hstat-num">3<span>×</span></div><div class="hstat-lbl">Faster collections</div></div>
+      <div class="hstat"><div class="hstat-num">94<span>%</span></div><div class="hstat-lbl">Dispute prevention</div></div>
+      <div class="hstat"><div class="hstat-num">48<span>h</span></div><div class="hstat-lbl">Audit turnaround</div></div>
+    </div>
+  </div>
+
+  <div class="hero-float" aria-hidden="true">
+    <div class="hfc">
+      <div class="hfc-top"><span class="hfc-title">RRS · INV-2211</span><span class="hfc-badge">On Hold</span></div>
+      <div class="hfc-body">
+        <div class="hfc-score"><div class="hfc-num">68</div><div class="hfc-meta"><div class="hfc-of">Score / 100</div><span class="hfc-status">Moderate Risk</span></div></div>
+        <div class="hfc-bar"><div class="hfc-fill" id="hero-bar"></div></div>
+        <div class="hfc-rows">
+          <div class="hfc-row row-pass"><span class="hfc-lbl">Contract payment terms</span><span class="hfc-val"><i data-lucide="check"></i> Pass</span></div>
+          <div class="hfc-row row-pass"><span class="hfc-lbl">Delivery milestone</span><span class="hfc-val"><i data-lucide="check"></i> Pass</span></div>
+          <div class="hfc-row row-warn"><span class="hfc-lbl">SLA clause: ambiguity</span><span class="hfc-val"><i data-lucide="alert-triangle"></i> Review</span></div>
+          <div class="hfc-row row-fail"><span class="hfc-lbl">Dispute history: 2 flags</span><span class="hfc-val"><i data-lucide="x"></i> Risk</span></div>
+        </div>
+        <div class="hfc-alert"><strong>Invoice Hold.</strong> Resolve SLA ambiguity before releasing.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="div-line"></div>
+
+<!-- PROBLEM -->
+<section class="problem" id="problem">
+  <div class="prob-inner">
+    <div class="mono-lbl fade">Case Files — 4 exposures</div>
+    <div class="prob-header fade">
+      <h2>Revenue doesn't leak.<br/>It <em>escapes</em> through gaps<br/>you chose to ignore.</h2>
+      <p class="prob-sub">Every unpaid invoice started as a contract that wasn't tight enough, or a collection process that wasn't enforced.</p>
+    </div>
+    <div class="case-files fade d1">
+      <div class="cf"><div class="cf-num">File 001 / Pre-invoice</div><div class="cf-icon"><i data-lucide="file-warning"></i></div><h4>Invoice out. Contract was weak.</h4><p>No delivery milestone. No clear SLA. The moment a client disputes, there is no enforceable basis.</p><span class="cf-tag"><i data-lucide="alert-circle"></i> Write-off or months of negotiation</span></div>
+      <div class="cf"><div class="cf-num">File 002 / Collections</div><div class="cf-icon"><i data-lucide="clock"></i></div><h4>60 days late. Still sending polite emails.</h4><p>No escalation logic. No AI negotiation. Reminders that get ignored while cash sits stuck.</p><span class="cf-tag"><i data-lucide="alert-circle"></i> DSO stretches, cash flow suffers</span></div>
+      <div class="cf"><div class="cf-num">File 003 / Evidence</div><div class="cf-icon"><i data-lucide="search"></i></div><h4>Legal wants evidence. Team searches Outlook.</h4><p>Delivery records, logs, contract clauses scattered across tools and inboxes.</p><span class="cf-tag"><i data-lucide="alert-circle"></i> Weak legal position</span></div>
+      <div class="cf"><div class="cf-num">File 004 / Pattern</div><div class="cf-icon"><i data-lucide="repeat"></i></div><h4>It keeps happening. Nothing changed.</h4><p>Without a governance system, the same gaps repeat client after client.</p><span class="cf-tag"><i data-lucide="alert-circle"></i> Revenue leakage becomes fixed cost</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- PHILOSOPHY -->
+<section class="philosophy">
+  <div class="phil-inner fade">
+    <div class="phil-over">The Credix Principle</div>
+    <p class="phil-q">"We don't guarantee payment.<br/>We guarantee that if payment fails,<br/>the reason is <em>visible, documented,</em> and enforceable."</p>
+    <div class="phil-bar"></div>
+    <div class="phil-attr">The Credix — Revenue Governance & Automation</div>
+  </div>
+</section>
+
+<!-- SYSTEM -->
+<section class="system" id="system">
+  <div class="sys-head fade">
+    <div class="sys-lbl">Protocol Architecture</div>
+    <h2>Three protocols.<br/>Every stage covered.</h2>
+    <p>The Credix fixes the parts of operations where revenue gets blocked — before the invoice, during collections, and after failure.</p>
+  </div>
+  <div class="sys-layer fade">
+    <div class="sys-photo"><img src="https://images.unsplash.com/photo-1450101499163-c8848c66ca85?auto=format&fit=crop&w=900&q=80" alt="Contract review" loading="lazy"/><div class="sys-ov ov-l"></div><span class="sys-chip">Protocol 01 · Pre-Invoice</span></div>
+    <div class="sys-txt"><div class="sys-mode">Human-led · System-enforced</div><h3>Revenue Readiness</h3><p>Before any invoice is raised, The Credix scores it. Contract clauses reviewed. SLAs verified. Delivery documented. If not ready, it does not go out.</p><div class="sys-tags"><span class="sys-tag">Contract strength audit</span><span class="sys-tag">SLA clarity check</span><span class="sys-tag">Delivery proof gate</span><span class="sys-tag">Dispute risk score</span><span class="sys-tag">Invoice eligibility gate</span></div></div>
+  </div>
+  <div class="sys-layer fade">
+    <div class="sys-txt"><div class="sys-mode">System-led · 80% automated</div><h3>Revenue Enforcement</h3><p>Once the invoice is out, the system takes over. Structured reminders, AI-defined negotiation limits, and escalation that triggers automatically.</p><div class="sys-tags"><span class="sys-tag">Automated reminders</span><span class="sys-tag">AI negotiation limits</span><span class="sys-tag">Escalation logic</span><span class="sys-tag">AI communication layer</span></div></div>
+    <div class="sys-photo"><img src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=900&q=80" alt="Financial analytics" loading="lazy"/><div class="sys-ov ov-r"></div><span class="sys-chip">Protocol 02 · AR Core</span></div>
+  </div>
+  <div class="sys-layer fade">
+    <div class="sys-photo"><img src="https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&w=900&q=80" alt="Legal enforcement" loading="lazy"/><div class="sys-ov ov-l"></div><span class="sys-chip">Protocol 03 · Post-Failure</span></div>
+    <div class="sys-txt"><div class="sys-mode">Human-led · System-triggered</div><h3>Revenue Consequences</h3><p>When payment fails, The Credix generates a complete evidence package — communication logs, delivery records, contract breaches — formatted for legal.</p><div class="sys-tags"><span class="sys-tag">Evidence generation</span><span class="sys-tag">Legal handoff package</span><span class="sys-tag">Credit impact report</span><span class="sys-tag">Historical client memory</span></div></div>
+  </div>
+</section>
+
+<!-- VS TABLE -->
+<section class="vs" id="vs">
+  <div class="vs-inner">
+    <div class="vs-head fade">
+      <div class="mono-lbl">Intelligence Brief</div>
+      <h2>Your AR tool reminds.<br/><em>The Credix</em> governs.</h2>
+      <p>Your current setup handles the middle of the problem. The Credix handles before, during, and after.</p>
+    </div>
+    <div class="vs-wrap fade d1">
+      <table class="vs-table">
+        <thead><tr><th>Capability</th><th class="th-std">Standard AR Tool</th><th class="th-tc">The Credix</th></tr></thead>
+        <tbody>
+          <tr><td>Payment reminders</td><td class="td-std v-yes"><i data-lucide="check"></i></td><td class="td-tc v-yes"><i data-lucide="check"></i></td></tr>
+          <tr><td>Contract strength check before invoicing</td><td class="td-std v-no"><i data-lucide="x"></i></td><td class="td-tc v-yes"><i data-lucide="check"></i></td></tr>
+          <tr><td>Invoice eligibility gate (hold / approve)</td><td class="td-std v-no"><i data-lucide="x"></i></td><td class="td-tc v-yes"><i data-lucide="check"></i></td></tr>
+          <tr><td>AI negotiation limits and escalation logic</td><td class="td-std v-no"><i data-lucide="x"></i></td><td class="td-tc v-yes"><i data-lucide="check"></i></td></tr>
+          <tr><td>Dispute risk scoring per client</td><td class="td-std v-no"><i data-lucide="x"></i></td><td class="td-tc v-yes"><i data-lucide="check"></i></td></tr>
+          <tr><td>Legal evidence package generation</td><td class="td-std v-no"><i data-lucide="x"></i></td><td class="td-tc v-yes"><i data-lucide="check"></i></td></tr>
+          <tr><td>Historical client dispute memory</td><td class="td-std v-no"><i data-lucide="x"></i></td><td class="td-tc v-yes"><i data-lucide="check"></i></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<div class="div-line"></div>
+
+<!-- RRS -->
+<section class="rrs" id="rrs">
+  <div class="rrs-layout">
+    <div class="gauge-card fade">
+      <div class="gc-head"><div><div class="gc-title">Revenue Readiness Score</div><div class="gc-sub">GlobalTech Ltd · Invoice #INV-2287 · ₹22,40,000</div></div><span class="gc-badge">Approved</span></div>
+      <div class="gauge-svg-wrap">
+        <svg class="gauge-svg" viewBox="0 0 210 120" fill="none">
+          <defs><linearGradient id="ggrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#4B6CF7"/><stop offset="100%" stop-color="#C8922A"/></linearGradient></defs>
+          <path d="M 18 110 A 87 87 0 0 1 192 110" stroke="rgba(255,255,255,0.06)" stroke-width="9" stroke-linecap="round" fill="none"/>
+          <path d="M 18 110 A 87 87 0 0 1 192 110" stroke="url(#ggrad)" stroke-width="9" stroke-linecap="round" fill="none" stroke-dasharray="273" stroke-dashoffset="273" id="gauge-arc" style="transition: stroke-dashoffset 1.6s cubic-bezier(.16,1,.3,1)"/>
+          <line x1="18" y1="110" x2="24" y2="110" stroke="rgba(255,255,255,0.14)" stroke-width="1.5"/>
+          <line x1="192" y1="110" x2="186" y2="110" stroke="rgba(255,255,255,0.14)" stroke-width="1.5"/>
+          <line x1="105" y1="23" x2="105" y2="29" stroke="rgba(255,255,255,0.14)" stroke-width="1.5"/>
+          <text x="11" y="125" fill="rgba(255,255,255,0.28)" font-size="8" font-family="DM Mono,monospace">0</text>
+          <text x="188" y="125" fill="rgba(255,255,255,0.28)" font-size="8" font-family="DM Mono,monospace">100</text>
+        </svg>
+        <div class="gauge-center"><div class="gc-score">91</div><div class="gc-of">out of 100</div><div class="gc-status-pill">Low Risk</div></div>
+      </div>
+      <div class="gc-checks">
+        <div class="gcc gc-pass"><span class="gcc-lbl">Contract payment terms</span><span class="gcc-val"><i data-lucide="check"></i> Pass</span></div>
+        <div class="gcc gc-pass"><span class="gcc-lbl">Delivery milestone documented</span><span class="gcc-val"><i data-lucide="check"></i> Pass</span></div>
+        <div class="gcc gc-pass"><span class="gcc-lbl">SLA clause: verified and clear</span><span class="gcc-val"><i data-lucide="check"></i> Pass</span></div>
+        <div class="gcc gc-warn"><span class="gcc-lbl">Client dispute history: 1 minor flag</span><span class="gcc-val"><i data-lucide="alert-triangle"></i> Monitor</span></div>
+      </div>
+      <div class="gc-ok"><strong>Invoice Approved.</strong> All critical gates passed. Ready to release.</div>
+    </div>
+    <div class="rrs-content fade d1">
+      <div class="mono-lbl">Revenue Readiness Score</div>
+      <h2>Every invoice earns its right to go out.</h2>
+      <p>The RRS scores every invoice before it is raised — grading contract strength, SLA clarity, delivery proof, and client risk history. Below threshold, it does not ship.</p>
+      <div class="rrs-pts">
+        <div class="rpt"><div class="rpt-n">1</div><div><h4>Dispute prevention, not dispute response</h4><p>Catches weak clauses before your client has leverage to use them.</p></div></div>
+        <div class="rpt"><div class="rpt-n">2</div><div><h4>Invoice Eligibility Gate</h4><p>Approve, hold, or reject with documented reasons. A paper trail, not a gut feeling.</p></div></div>
+        <div class="rpt"><div class="rpt-n">3</div><div><h4>Client risk memory</h4><p>Prior disputes feed every future RRS. A client who disputed once is scored accordingly, permanently.</p></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="div-line"></div>
+
+<!-- WHO -->
+<section class="who" id="who">
+  <div class="who-head fade">
+    <div class="who-hl">Field Profiles</div>
+    <h2>If you own the revenue number,<br/>this is for you.</h2>
+    <p>Whether you manage cash flow or close the deals, The Credix is built for you.</p>
+  </div>
+  <div class="who-grid">
+    <div class="who-card wc-cfo fade d1">
+      <span class="who-pill">CFO · Finance Manager · Finance Lead</span>
+      <h3>You own DSO.<br/>Own the discipline too.</h3>
+      <p class="who-voice">"I have the invoices out. I don't have visibility into why they're stuck or the proof to do anything about it."</p>
+      <ul class="who-list">
+        <li><span class="wck"><i data-lucide="check"></i></span>Real-time AR visibility with documented escalation trails</li>
+        <li><span class="wck"><i data-lucide="check"></i></span>Invoice eligibility scoring before anything goes to the client</li>
+        <li><span class="wck"><i data-lucide="check"></i></span>Dispute-ready evidence without digging through email threads</li>
+        <li><span class="wck"><i data-lucide="check"></i></span>Legal handoff packages formatted and ready</li>
+        <li><span class="wck"><i data-lucide="check"></i></span>Audit-ready records for every payment decision</li>
+      </ul>
+    </div>
+    <div class="who-card wc-founder fade d2">
+      <span class="who-pill">Founder · CEO · Business Owner</span>
+      <h3>You close deals.<br/>Start getting paid for them.</h3>
+      <p class="who-voice">"We deliver. Then we wait 90 days hoping. That's not a business, that's a bet."</p>
+      <ul class="who-list">
+        <li><span class="wck"><i data-lucide="check"></i></span>Revenue predictability: know what's flowing and what's stuck</li>
+        <li><span class="wck"><i data-lucide="check"></i></span>Contract enforcement without a full legal team</li>
+        <li><span class="wck"><i data-lucide="check"></i></span>AI-driven collections so your team focuses on growth</li>
+        <li><span class="wck"><i data-lucide="check"></i></span>Client risk scoring before you extend credit or payment terms</li>
+        <li><span class="wck"><i data-lucide="check"></i></span>A governance layer that scales as you grow</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- WAITLIST -->
+<section class="waitlist" id="waitlist">
+  <div class="wl-inner">
+    <div class="wl-eyebrow fade"><i data-lucide="lock"></i> Early access · Limited spots</div>
+    <h2 class="fade d1">Stop hoping.<br/><em>Start governing.</em></h2>
+    <p class="wl-sub fade d2">Submit below. The Credix will send you a Revenue Readiness audit of your current invoicing process within 48 hours. No sales call first. Proof first.</p>
+    <div class="wl-card fade d2">
+      <div id="wl-form-wrap">
+        <div class="wl-promise">
+          <div class="wl-promise-icon"><i data-lucide="zap"></i></div>
+          <div class="wl-promise-text"><strong>What happens after you submit</strong>We review your invoicing setup and send a Revenue Readiness audit within 48 hours, free.</div>
+        </div>
+        <form id="wl-form" onsubmit="handleSubmit(event)">
+          <div class="wl-row">
+            <div class="wl-group"><label class="wl-label" for="wl-name">Full Name</label><input class="wl-input" type="text" id="wl-name" placeholder="Your full name" required/></div>
+            <div class="wl-group"><label class="wl-label" for="wl-email">Work Email</label><input class="wl-input" type="email" id="wl-email" placeholder="you@company.com" required/></div>
+          </div>
+          <button type="submit" class="wl-submit">Get my Revenue Readiness audit <i data-lucide="arrow-right"></i></button>
+          <p class="wl-note">No spam. No sales pitch. A real audit in 48 hours.</p>
+        </form>
+      </div>
+      <div class="wl-success" id="wl-success">
+        <div class="wl-success-icon"><i data-lucide="check"></i></div>
+        <h3>You're in.</h3>
+        <p>Expect your Revenue Readiness audit within 48 hours. We'll tell you exactly where your invoicing setup is exposed.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="f-logo">The<em>Credix</em></div>
+  <div class="f-mid">Revenue Governance & Automation System</div>
+  <div class="f-right">© 2026 The Credix. All rights reserved.</div>
+</footer>
+
+<script>
+  setTimeout(() => document.getElementById('intro').classList.add('gone'), 2100);
+
+  const cur = document.getElementById('cursor');
+  const ring = document.getElementById('cursor-ring');
+  const mglow = document.getElementById('mglow');
+  document.addEventListener('mousemove', e => {
+    cur.style.left = e.clientX + 'px'; cur.style.top = e.clientY + 'px';
+    ring.style.left = e.clientX + 'px'; ring.style.top = e.clientY + 'px';
+    mglow.style.left = e.clientX + 'px'; mglow.style.top = e.clientY + 'px';
+  });
+  document.querySelectorAll('a,button,input').forEach(el => {
+    el.addEventListener('mouseenter', () => ring.classList.add('big'));
+    el.addEventListener('mouseleave', () => ring.classList.remove('big'));
+  });
+
+  const nav = document.getElementById('main-nav');
+  const sticky = document.getElementById('sticky');
+  window.addEventListener('scroll', () => {
+    nav.classList.toggle('scrolled', window.scrollY > 50);
+    sticky.classList.toggle('on', window.scrollY > 520);
+  }, { passive: true });
+
+  const io = new IntersectionObserver(
+    es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }),
+    { threshold: 0.07, rootMargin: '0px 0px -20px 0px' }
+  );
+  document.querySelectorAll('.fade').forEach(el => io.observe(el));
+
+  const hBar = document.getElementById('hero-bar');
+  if (hBar) { const o = new IntersectionObserver(es => { es.forEach(e => { if (e.isIntersecting) { hBar.style.width = '68%'; o.disconnect(); } }); }, { threshold: 0.5 }); o.observe(hBar); }
+
+  const arc = document.getElementById('gauge-arc');
+  if (arc) { const o2 = new IntersectionObserver(es => { es.forEach(e => { if (e.isIntersecting) { arc.style.strokeDashoffset = '25'; o2.disconnect(); } }); }, { threshold: 0.4 }); o2.observe(arc); }
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    document.getElementById('wl-form-wrap').style.display = 'none';
+    document.getElementById('wl-success').classList.add('show');
+  }
+
+  document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener('click', e => {
+      const t = document.querySelector(a.getAttribute('href'));
+      if (t) { e.preventDefault(); window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - 62, behavior: 'smooth' }); }
+    });
+  });
+
+  lucide.createIcons();
+</script>
+</body>
+</html>
